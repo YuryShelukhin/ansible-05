@@ -1,0 +1,11 @@
+---
+driver:
+  name: docker
+platforms:
+  - name: ubuntu_bionic
+    image: ubuntu:bionic
+    pre_build_image: true
+provisioner:
+  name: ansible
+verifier:
+  name: ansible

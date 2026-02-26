@@ -1,0 +1,36 @@
+
+---
+- name: Create
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  vars:
+    molecule_no_log: false
+  tasks:
+    - name: Create docker container(s)
+      community.docker.docker_container:
+        name: "{{ item.name }}"
+        image: "{{ item.image }}"
+        state: started
+        detach: true
+        tty: true
+        command: sleep infinity
+      loop: "{{ molecule_yml.platforms }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Populate instance config
+      ansible.builtin.set_fact:
+        instance_conf: "{{ molecule_yml.platforms | map('regex_replace', '^(.*)$', '{\"instance\": \"' + item.name + '\", \"address\": \"localhost\", \"user\": \"root\", \"port\": 0}') | map('from_json') | list }}"
+      loop: "{{ molecule_yml.platforms }}"
+      loop_control:
+        index_var: idx
+
+    - name: Dump instance config
+      ansible.builtin.copy:
+        content: |
+          # Molecule managed
+
+          {{ instance_conf | to_json | from_json | to_yaml }}
+        dest: "{{ molecule_instance_config }}"
+        mode: "0600"

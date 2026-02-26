@@ -1,0 +1,11 @@
+---
+# Purpose: bring the instance to the desired state by running the role under test.
+- name: Converge
+  hosts: all
+  gather_facts: true
+  vars:
+    ansible_python_interpreter: auto_silent
+  tasks:
+    - name: Apply role under test
+      ansible.builtin.include_role:
+        name: netology.vector_role

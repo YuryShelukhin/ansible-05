@@ -1,0 +1,18 @@
+---
+- name: Prepare
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Update apt cache
+      apt:
+        update_cache: yes
+        cache_valid_time: 3600
+      become: true
+
+    - name: Install dirmngr and gnupg
+      apt:
+        name:
+          - dirmngr
+          - gnupg
+        state: present
+      become: true

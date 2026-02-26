@@ -1,0 +1,54 @@
+- name: Verify Vector installation and configuration
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Check Vector is installed
+      ansible.builtin.command: which vector
+      register: vector_which
+      changed_when: false
+      failed_when: vector_which.rc != 0
+
+    - name: Check Vector version
+      ansible.builtin.command: vector --version
+      register: vector_version
+      changed_when: false
+
+    - name: Print Vector version
+      ansible.builtin.debug:
+        var: vector_version.stdout
+
+    - name: Check Vector config exists
+      ansible.builtin.stat:
+        path: /etc/vector/vector.yml
+      register: vector_config
+
+    - name: Assert Vector config exists
+      ansible.builtin.assert:
+        that:
+          - vector_config.stat.exists
+        fail_msg: "Vector config file not found"
+
+    - name: Validate Vector configuration
+      ansible.builtin.command:
+        cmd: vector validate --no-environment /etc/vector/vector.yml
+      register: vector_validate
+      changed_when: false
+      failed_when: false
+
+    - name: Assert Vector configuration is valid
+      ansible.builtin.assert:
+        that:
+          - vector_validate.rc == 0
+        fail_msg: "Vector configuration is invalid: {{ vector_validate.stderr }}"
+
+    - name: Check Vector process is running
+      ansible.builtin.command: pgrep -x vector
+      register: vector_process
+      changed_when: false
+      failed_when: false
+
+    - name: Assert Vector is running
+      ansible.builtin.assert:
+        that:
+          - vector_process.rc == 0
+        fail_msg: "Vector process is not running (pgrep returned rc={{ vector_process.rc }})"

@@ -1,0 +1,19 @@
+---
+galaxy_info:
+  role_name: vector_role
+  namespace: netology
+  author: Yury Shelukhin
+  description: Install and configure Vector
+  company: Netology
+  license: MIT
+  min_ansible_version: 2.9
+  platforms:
+    - name: Ubuntu
+      versions:
+        - focal
+        - jammy
+  galaxy_tags:
+    - vector
+    - observability
+    - clickhouse
+dependencies: [] 

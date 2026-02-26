@@ -1,0 +1,155 @@
+---
+- name: Set OS family fact
+  ansible.builtin.set_fact:
+    os_family: "{{ ansible_facts.os_family | default('Debian') }}"
+  when: ansible_facts is defined and ansible_facts.os_family is defined
+
+- name: Set default OS family if not detected
+  ansible.builtin.set_fact:
+    os_family: "Debian"
+  when: os_family is not defined
+
+- name: Try to install Vector via apt (Debian)
+  become: true
+  block:
+    - name: Download Vector repository setup script
+      ansible.builtin.get_url:
+        url: "{{ vector_repo_script_url }}"
+        dest: "{{ vector_repo_script_dest }}"
+        mode: '0755'
+
+    - name: Run Vector repository setup script (Debian)
+      ansible.builtin.command: bash {{ vector_repo_script_dest }}
+      args:
+        creates: /etc/apt/sources.list.d/vector.list
+      changed_when: false
+      when: os_family == "Debian"
+
+    - name: Run Vector repository setup script (RedHat)
+      ansible.builtin.command: bash {{ vector_repo_script_dest }}
+      args:
+        creates: /etc/yum.repos.d/vector.repo
+      changed_when: false
+      when: os_family == "RedHat"
+
+    - name: Install Vector package (Debian)
+      ansible.builtin.apt:
+        name: vector
+        state: present
+        update_cache: true
+        lock_timeout: 60
+      when: os_family == "Debian"
+
+    - name: Install Vector package (RedHat)
+      ansible.builtin.dnf:
+        name: vector
+        state: present
+      when: os_family == "RedHat"
+  rescue:
+    - name: Install Vector from GitHub (fallback)
+      become: true
+      block:
+        - name: Download Vector from GitHub
+          ansible.builtin.get_url:
+            url: "https://github.com/vectordotdev/vector/releases/download/v{{ vector_version }}/vector-{{ vector_version }}-x86_64-unknown-linux-gnu.tar.gz"
+            dest: "/tmp/vector-{{ vector_version }}-x86_64-unknown-linux-gnu.tar.gz"
+            mode: '0644'
+
+        - name: Extract Vector archive
+          ansible.builtin.unarchive:
+            src: "/tmp/vector-{{ vector_version }}-x86_64-unknown-linux-gnu.tar.gz"
+            dest: /tmp
+            remote_src: true
+            creates: "/tmp/vector-{{ vector_version }}-x86_64-unknown-linux-gnu/bin/vector"
+
+        - name: Copy Vector binary
+          ansible.builtin.copy:
+            src: "/tmp/vector-{{ vector_version }}-x86_64-unknown-linux-gnu/bin/vector"
+            dest: /usr/bin/vector
+            mode: '0755'
+            remote_src: true
+          register: vector_binary_copy
+
+        - name: Fix binary path if different structure
+          ansible.builtin.shell: |
+            if [ -f "/tmp/vector-x86_64-unknown-linux-gnu/bin/vector" ]; then
+              cp /tmp/vector-x86_64-unknown-linux-gnu/bin/vector /usr/bin/vector
+              chmod +x /usr/bin/vector
+            fi
+          changed_when: false
+          when: vector_binary_copy is failed
+
+        - name: Remove temporary files
+          ansible.builtin.file:
+            path: "/tmp/vector-{{ vector_version }}-x86_64-unknown-linux-gnu"
+            state: absent
+
+        - name: Remove archive
+          ansible.builtin.file:
+            path: "/tmp/vector-{{ vector_version }}-x86_64-unknown-linux-gnu.tar.gz"
+            state: absent
+
+- name: Create Vector config directory
+  become: true
+  ansible.builtin.file:
+    path: "{{ vector_config_path | dirname }}"
+    state: directory
+    mode: '0755'
+
+- name: Check if systemd is running
+  ansible.builtin.set_fact:
+    has_systemd: "{{ (ansible_facts.service_mgr == 'systemd') | default(false) | bool }}"
+  changed_when: false
+  ignore_errors: true
+
+- name: Deploy Vector configuration template
+  become: true
+  ansible.builtin.template:
+    src: vector.yml.j2
+    dest: "{{ vector_config_path }}"
+    mode: '0644'
+
+- name: Restart Vector service
+  become: true
+  block:
+    - name: Restart via systemd
+      ansible.builtin.systemd:
+        name: vector
+        state: restarted
+      when: has_systemd | bool
+
+    - name: Restart via pkill
+      ansible.builtin.shell: |
+        if pgrep -x vector > /dev/null; then
+          pkill vector || true
+        fi
+        nohup vector --config {{ vector_config_path }} > {{ vector_log_file }} 2>&1 &
+      when: not (has_systemd | bool)
+      changed_when: false
+
+- name: Reload systemd to detect new service (systemd)
+  become: true
+  ansible.builtin.systemd:
+    daemon_reload: true
+  when: has_systemd | bool
+  changed_when: false  
+  
+- name: Enable and start Vector service (systemd)
+  become: true
+  ansible.builtin.service:
+    name: vector
+    state: started
+    enabled: true
+  when: has_systemd | bool
+  
+- name: Start Vector directly (non‑systemd)
+  become: true
+  ansible.builtin.shell: |
+    nohup vector --config {{ vector_config_path }} > {{ vector_log_file }} 2>&1 &
+    echo $!
+  args:
+    creates: "{{ vector_pid_file }}"
+  when: not (has_systemd | bool)
+  changed_when: false  
+  
+  

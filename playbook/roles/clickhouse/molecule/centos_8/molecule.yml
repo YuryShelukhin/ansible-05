@@ -1,0 +1,36 @@
+---
+dependency:
+  name: galaxy
+driver:
+  name: docker
+lint:
+  name: ansible-lint
+platforms:
+  - name: centos_8
+    image: centos:8
+    dockerfile: ../resources/Dockerfile.j2
+    # pre_build_image: true
+    command: /usr/sbin/init
+    privileged: true
+    capabilities:
+      - SYS_ADMIN
+    tmpfs:
+      - /run
+      - /tmp
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup
+    env:
+      ANSIBLE_USER: ansible
+      SUDO_GROUP: wheel
+      DEPLOY_GROUP: deployer
+      container: docker
+provisioner:
+  name: ansible
+  inventory:
+    hosts: ../resources/inventory/hosts.yml
+  playbooks:
+    converge: ../resources/playbooks/converge.yml
+verifier:
+  name: ansible
+  playbooks:
+    verify: ../resources/tests/verify.yml
