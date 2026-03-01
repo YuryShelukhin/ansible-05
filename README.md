@@ -14,8 +14,6 @@ pipx inject molecule molecule-podman
 
 2. Выполните `docker pull aragast/netology:latest` —  это образ с podman, tox и несколькими пайтонами (3.7 и 3.9) внутри.
    
-#
-<img src = "img/1-2-1.png" width = 60%>
 
 ## Основная часть
 
@@ -40,22 +38,21 @@ pipx inject molecule molecule-podman
 
 #
 Создадим сценарий.
-`molecule init scenario`
-Отредактируем файл `molecule.yml`.
-
-Протестируем
-`molecule test`
+`molecule init scenario docker`
 
 <img src = "img/2-2-1.png" width = 60%>
+
+Отредактируем файл `molecule.yml`.
+
 
 3. Добавьте несколько разных дистрибутивов (oraclelinux:8, ubuntu:latest) для инстансов и протестируйте роль, исправьте найденные ошибки, если они есть.
 
 #
+Добавим обозначенные дистрибутивы, протестируем. Подобрать версию python для теста роли с oraclelinux-8 не cмог.
 Корректно удалось протестировать работу molecule с ubuntu-latest.
+`molecule test`
 
 <img src = "img/2-3-1.png" width = 60%>
-
-Подобрать версию python для теста роли с oraclelinux-8 не cмог.
 
 
 4. Добавьте несколько assert в verify.yml-файл для  проверки работоспособности vector-role (проверка, что конфиг валидный, проверка успешности запуска и др.). 

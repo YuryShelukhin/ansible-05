@@ -9,8 +9,15 @@
     os_family: "Debian"
   when: os_family is not defined
 
+- name: Check if Vector is already installed
+  ansible.builtin.command: which vector
+  register: vector_check
+  changed_when: false
+  failed_when: false
+
 - name: Try to install Vector via apt (Debian)
   become: true
+  when: vector_check.rc != 0
   block:
     - name: Download Vector repository setup script
       ansible.builtin.get_url:
@@ -48,6 +55,7 @@
   rescue:
     - name: Install Vector from GitHub (fallback)
       become: true
+      when: vector_check.rc != 0
       block:
         - name: Download Vector from GitHub
           ansible.builtin.get_url:
@@ -62,22 +70,22 @@
             remote_src: true
             creates: "/tmp/vector-{{ vector_version }}-x86_64-unknown-linux-gnu/bin/vector"
 
+        - name: Find Vector binary in extracted archive
+          ansible.builtin.find:
+            paths:
+              - "/tmp/vector-{{ vector_version }}-x86_64-unknown-linux-gnu"
+              - "/tmp/vector-x86_64-unknown-linux-gnu"
+            patterns: "vector"
+            file_type: file
+          register: vector_binary_find
+
         - name: Copy Vector binary
           ansible.builtin.copy:
-            src: "/tmp/vector-{{ vector_version }}-x86_64-unknown-linux-gnu/bin/vector"
+            src: "{{ vector_binary_find.files[0].path }}"
             dest: /usr/bin/vector
             mode: '0755'
             remote_src: true
-          register: vector_binary_copy
-
-        - name: Fix binary path if different structure
-          ansible.builtin.shell: |
-            if [ -f "/tmp/vector-x86_64-unknown-linux-gnu/bin/vector" ]; then
-              cp /tmp/vector-x86_64-unknown-linux-gnu/bin/vector /usr/bin/vector
-              chmod +x /usr/bin/vector
-            fi
-          changed_when: false
-          when: vector_binary_copy is failed
+          when: vector_binary_find.files | length > 0
 
         - name: Remove temporary files
           ansible.builtin.file:
@@ -99,9 +107,9 @@
 - name: Check if systemd is running
   ansible.builtin.set_fact:
     has_systemd: "{{ (ansible_facts.service_mgr == 'systemd') | default(false) | bool }}"
-  changed_when: false
+  changed_when: false  
   ignore_errors: true
-
+  
 - name: Deploy Vector configuration template
   become: true
   ansible.builtin.template:

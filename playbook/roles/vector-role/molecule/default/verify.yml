@@ -22,11 +22,16 @@
         path: /etc/vector/vector.yml
       register: vector_config
 
+    - name: Show check Vector config
+      ansible.builtin.debug:
+        msg: "=== Checking if Vector config file exists ==="
+
     - name: Assert Vector config exists
       ansible.builtin.assert:
         that:
           - vector_config.stat.exists
         fail_msg: "Vector config file not found"
+        success_msg: "✓ Vector config file exists"
 
     - name: Validate Vector configuration
       ansible.builtin.command:
@@ -35,11 +40,16 @@
       changed_when: false
       failed_when: false
 
+    - name: Show check Vector configuration
+      ansible.builtin.debug:
+        msg: "=== Checking if Vector configuration is valid ==="
+
     - name: Assert Vector configuration is valid
       ansible.builtin.assert:
         that:
           - vector_validate.rc == 0
         fail_msg: "Vector configuration is invalid: {{ vector_validate.stderr }}"
+        success_msg: "✓ Vector configuration is valid"
 
     - name: Check Vector process is running
       ansible.builtin.command: pgrep -x vector
@@ -47,8 +57,13 @@
       changed_when: false
       failed_when: false
 
+    - name: Show check Vector running
+      ansible.builtin.debug:
+        msg: "=== Checking if Vector process is running ==="
+
     - name: Assert Vector is running
       ansible.builtin.assert:
         that:
           - vector_process.rc == 0
         fail_msg: "Vector process is not running (pgrep returned rc={{ vector_process.rc }})"
+        success_msg: "✓ Vector process is running"

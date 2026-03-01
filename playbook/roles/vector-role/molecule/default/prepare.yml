@@ -15,8 +15,8 @@
       changed_when: "'installed' in dnf_result.stdout or 'Complete!' in dnf_result.stdout"
       ignore_errors: true
 
-    - name: Install Python (try apt)
-      ansible.builtin.raw: bash -c "apt-get update && apt-get install -y python3 python3-pip || true"
+    - name: Install Python and apt module (try apt)
+      ansible.builtin.raw: bash -c "apt-get update && apt-get install -y python3 python3-pip python3-apt || true"
       register: apt_result
       changed_when: "'installed' in apt_result.stdout or 'Setting up' in apt_result.stdout"
       ignore_errors: true
