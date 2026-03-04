@@ -1,0 +1,24 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: false
+  vars:
+    vector_config_path: /etc/vector/vector.yaml
+    vector_binary_path: /usr/bin/vector
+  tasks:
+    - name: Check vector binary exists
+      ansible.builtin.command: "test -x {{ vector_binary_path }}"
+      register: vector_binary
+      changed_when: false
+
+    - name: Check vector config exists
+      ansible.builtin.stat:
+        path: "{{ vector_config_path }}"
+      register: vector_config
+
+    - name: Assert vector installed and configured
+      ansible.builtin.assert:
+        that:
+          - vector_binary.rc == 0
+          - vector_config.stat.exists

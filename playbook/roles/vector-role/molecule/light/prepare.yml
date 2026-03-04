@@ -1,0 +1,11 @@
+---
+- name: Prepare
+  hosts: all
+  become: false
+  gather_facts: false
+  tasks:
+    - name: Install Python
+      ansible.builtin.raw: apt-get update && apt-get install -y python3 python3-pip python3-apt sudo && ln -sf /usr/bin/python3 /usr/bin/python
+      register: result
+      changed_when: "'installed' in result.stdout"
+      ignore_errors: true

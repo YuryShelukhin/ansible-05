@@ -1,44 +1,24 @@
----
 driver:
   name: docker
 
 platforms:
   - name: ubuntulatest
-    image: ubuntu:latest
+    image: geerlingguy/docker-ubuntu2204-ansible:latest
     pre_build_image: true
+    command: sleep infinity
+    privileged: true
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
 
-# Dependency management (download roles/collections)
-dependency:
-  name: galaxy
-  options:
-    ignore-certs: false
-    ignore-errors: false
-    role-file: requirements.yml
-    requirements-file: requirements.yml
+provisioner:
+  name: ansible
 
-
-ansible:
-  cfg:
-    defaults:
-      host_key_checking: false
-      verbosity: 1
-    ssh_connection:
-      pipelining: true
-  env:
-    ANSIBLE_FORCE_COLOR: "1"
-    ANSIBLE_LOAD_CALLBACK_PLUGINS: "1"
-
-  playbooks:
-    create: create.yml
-    converge: converge.yml
-    destroy: destroy.yml
-    verify: verify.yml
+verifier:
+  name: ansible
 
 scenario:
   name: default
   test_sequence:
-    - dependency
-    - cleanup
     - destroy
     - syntax
     - create
@@ -46,5 +26,4 @@ scenario:
     - converge
     - idempotence
     - verify
-    - cleanup
     - destroy

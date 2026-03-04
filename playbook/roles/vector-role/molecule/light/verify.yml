@@ -1,0 +1,57 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  gather_facts: false
+  vars:
+    vector_config_path: /etc/vector/vector.yaml
+    vector_binary_path: /usr/bin/vector
+  tasks:
+    - name: Check vector binary
+      ansible.builtin.command: "test -x {{ vector_binary_path }}"
+      register: vector_binary
+      changed_when: false
+      failed_when: false
+
+    - name: Get vector version
+      ansible.builtin.command: "{{ vector_binary_path }} --version"
+      register: vector_version
+      changed_when: false
+      failed_when: false
+
+    - name: Check config exists
+      ansible.builtin.stat:
+        path: "{{ vector_config_path }}"
+      register: vector_config
+
+    - name: Validate config
+      ansible.builtin.command: "{{ vector_binary_path }} validate --config-yaml '{{ vector_config_path }}'"
+      register: vector_validate
+      changed_when: false
+      failed_when: false
+
+    - name: Check process
+      ansible.builtin.command: pgrep -x vector
+      register: vector_process
+      changed_when: false
+      failed_when: false
+
+    - name: Assert installed
+      ansible.builtin.assert:
+        that: vector_version.stdout | length > 0
+        success_msg: "✓ Vector installed: {{ vector_version.stdout }}"
+
+    - name: Assert config exists
+      ansible.builtin.assert:
+        that: vector_config.stat.exists
+        success_msg: "✓ Config exists"
+
+    - name: Assert config valid
+      ansible.builtin.assert:
+        that: vector_validate.stdout | length > 0
+        success_msg: "✓ Config valid"
+
+    - name: Assert running
+      ansible.builtin.assert:
+        that: vector_process.stdout | length > 0
+        success_msg: "✓ Running"

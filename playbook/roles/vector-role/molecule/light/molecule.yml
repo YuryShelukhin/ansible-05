@@ -1,0 +1,23 @@
+---
+driver:
+  name: docker
+
+platforms:
+  - name: ubuntulatest
+    image: ubuntu:latest
+    pre_build_image: true
+    command: sleep infinity
+    ansible_python_interpreter: /usr/bin/python3
+
+provisioner:
+  name: ansible
+  inventory:
+    hosts:
+      all:
+        vars:
+          ansible_python_interpreter: /usr/bin/python3
+  env:
+    ANSIBLE_ROLES_PATH: ../../
+
+verifier:
+  name: ansible

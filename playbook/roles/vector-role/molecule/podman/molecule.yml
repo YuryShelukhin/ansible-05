@@ -1,0 +1,31 @@
+---
+driver:
+  name: podman
+
+platforms:
+  - name: ubuntulatest
+    image: ubuntu:latest
+    pre_build_image: true
+    command: sleep infinity
+
+provisioner:
+  name: ansible
+  inventory:
+    hosts:
+      all:
+        vars:
+          ansible_python_interpreter: /usr/bin/python3
+  env:
+    ANSIBLE_ROLES_PATH: ../../
+
+verifier:
+  name: ansible
+
+scenario:
+  name: podman
+  test_sequence:
+    - create
+    - prepare
+    - converge
+    - verify
+    - destroy

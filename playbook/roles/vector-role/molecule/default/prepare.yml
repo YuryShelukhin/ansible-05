@@ -40,6 +40,7 @@
     - name: Create python symlink (prefer python3.11)
       ansible.builtin.raw: bash -c "ln -sf /usr/bin/python3.11 /usr/bin/python || ln -sf /usr/bin/python3 /usr/bin/python || true"
       changed_when: false
+      ignore_errors: true
 
     - name: Gather facts (try, ignore if fails)
       ansible.builtin.setup:
